@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
     Eye,
     EyeOff,
@@ -23,6 +24,7 @@ const TEST_ACCOUNTS = [
 ];
 
 export default function LoginPage() {
+    const router = useRouter();
     const [mounted, setMounted] = useState(false);
     const [loginType, setLoginType] = useState<"password" | "sms" | "qrcode">("password");
     const [account, setAccount] = useState("");
@@ -89,7 +91,7 @@ export default function LoginPage() {
                 account: account,
             }));
             
-            window.location.href = ENTERPRISE_URL;
+            router.push(ENTERPRISE_URL);
         }, 1000);
     };
 

@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useEffect, useMemo, Suspense } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import {
     LineChart,
     Line,
@@ -668,6 +668,7 @@ const modelServices = [{
 function EnterprisePageContent() {
     // URL参数处理
     const searchParams = useSearchParams();
+    const router = useRouter();
     
     // 用户名状态 - 从localStorage读取登录时设置的账号
     const [username, setUsername] = useState('未登录');
@@ -997,7 +998,7 @@ function EnterprisePageContent() {
         const isLoggedIn = localStorage.getItem('zhiqi_logged_in');
         if (!isLoggedIn) {
             // 未登录，跳转到登录页
-            window.location.href = '/zhiqi/login';
+            router.push('/login');
             return;
         }
         const userInfoStr = localStorage.getItem('zhiqi_user_info');
@@ -1028,7 +1029,7 @@ function EnterprisePageContent() {
         localStorage.removeItem('zhiqi_logged_in');
         localStorage.removeItem('zhiqi_user_info');
         // 跳转到智企官网页面
-        window.location.href = '/zhiqi';
+        router.push('/zhiqi');
     };
 
     // 切换企业时检查当前菜单是否可见
@@ -2527,7 +2528,7 @@ function EnterprisePageContent() {
                                 <button
                                     key={item.name}
                                     onClick={() => {
-                                        window.open(window.location.origin + '/zhiqi/admin', '_blank');
+                                        window.open('/zhiqi/admin', '_blank');
                                     }}
                                     className={`flex items-center px-3 py-2.5 rounded-md mb-1 transition-colors w-full ${activeMenu === item.name ? "bg-gray-100 text-gray-900 font-medium" : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"}`}>
                                     <item.icon className={`w-5 h-5 ${sidebarCollapsed ? "mx-auto" : "mr-3"}`} />

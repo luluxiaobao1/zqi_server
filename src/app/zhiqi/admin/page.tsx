@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useEffect, useMemo, Suspense } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import {
     Search,
     ChevronDown,
@@ -609,6 +609,7 @@ const statsByDateRange: Record<string, StatsData> = {
 
 function EnterpriseAdminContent() {
     const searchParams = useSearchParams();
+    const router = useRouter();
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
     const [activeMenu, setActiveMenu] = useState<string>("overview");
     const [dialogOpen, setDialogOpen] = useState(false);
@@ -646,7 +647,7 @@ function EnterpriseAdminContent() {
         const isLoggedIn = localStorage.getItem('zhiqi_logged_in');
         if (!isLoggedIn) {
             // 未登录，跳转到登录页
-            window.location.href = '/zhiqi/login';
+            router.push('/login');
             return;
         }
         const userInfoStr = localStorage.getItem('zhiqi_user_info');
@@ -1246,7 +1247,7 @@ function EnterpriseAdminContent() {
         setUserMenuOpen(false);
         localStorage.removeItem('zhiqi_logged_in');
         localStorage.removeItem('zhiqi_user_info');
-        window.location.href = '/zhiqi';
+        router.push('/zhiqi');
     };
 
     // 切换企业

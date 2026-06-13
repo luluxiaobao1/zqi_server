@@ -1,11 +1,11 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
-  // outputFileTracingRoot: path.resolve(__dirname, '../../'),  // Uncomment and add 'import path from "path"' if needed
-  /* config options here */
   output: 'export',
-  basePath: process.env.NODE_ENV === 'production' ? '/zqi' : '',
-  assetPrefix: process.env.NODE_ENV === 'production' ? '/zqi/' : '',
+  // 关键：开发环境无 basePath，生产环境和 GitHub 仓库名保持一致
+  basePath: process.env.NODE_ENV === 'production' ? '/zhiqi' : '',
+  assetPrefix: process.env.NODE_ENV === 'production' ? '/zhiqi/' : '',
+  trailingSlash: true,
   allowedDevOrigins: ['*.dev.coze.site'],
   images: {
     unoptimized: true,
@@ -17,20 +17,6 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  // async redirects() {
-  //   return [
-  //     {
-  //       source: '/enterprise',
-  //       destination: '/zhiqi/console',
-  //       permanent: true, // 308 永久重定向
-  //     },
-  //     {
-  //       source: '/enterprise/admin',
-  //       destination: '/zhiqi/admin',
-  //       permanent: true,
-  //     },
-  //   ];
-  // },
 };
 
 export default nextConfig;

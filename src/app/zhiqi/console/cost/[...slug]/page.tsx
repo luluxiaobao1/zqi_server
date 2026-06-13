@@ -1,7 +1,7 @@
 import CostRedirectClient from './cost-redirect-client';
 
 export function generateStaticParams() {
-  return [];
+  return [{ slug: [] }];
 }
 
 export default function CostCatchAllRedirectPage() {

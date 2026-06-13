@@ -217,7 +217,7 @@ export default function OrganizationPage() {
     useEffect(() => {
         const isLoggedIn = localStorage.getItem('zhiqi_logged_in');
         if (!isLoggedIn) {
-            router.push('/zhiqi/login');
+            router.push('/login');
             return;
         }
         const userInfoStr = localStorage.getItem('zhiqi_user_info');
@@ -255,7 +255,7 @@ export default function OrganizationPage() {
     const handleLogout = () => {
         localStorage.removeItem('zhiqi_logged_in');
         localStorage.removeItem('zhiqi_user_info');
-        window.location.href = '/zhiqi';
+        router.push('/zhiqi');
     };
 
     // 切换组织节点展开状态
