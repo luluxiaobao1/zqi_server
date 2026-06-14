@@ -1549,7 +1549,7 @@ function EnterprisePageContent() {
                         <span className="text-sm text-amber-800">可在管理后台授权企业成员使用，支持给每个成员设置消费限额</span>
                     </div>
                     <button 
-                        onClick={() => window.open('/zhiqi/admin?tab=members', '_blank')}
+                        onClick={() => window.open('/admin?tab=members', '_blank')}
                         className="px-3 py-1 bg-amber-500 text-white text-sm rounded hover:bg-amber-600 transition-colors"
                     >
                         去设置
@@ -1926,7 +1926,7 @@ function EnterprisePageContent() {
                                                 您的配额已用尽，为了避免影响使用，请尽快
                                                 <button 
                                                     onClick={() => {
-                                                        window.open('/zhiqi/admin?tab=members', '_blank');
+                                                        window.open('/admin?tab=members', '_blank');
                                                     }}
                                                     className="text-blue-600 hover:text-blue-700 font-medium"
                                                 >
@@ -2314,7 +2314,7 @@ function EnterprisePageContent() {
                     {/* 功能入口 */}
                     {/* 费用按钮 - 所有角色可见 */}
                     <a
-                        href="/zhiqi/console/cost"
+                        href="/console/cost"
                         target="_blank"
                         rel="noopener noreferrer"
                         className="px-3 py-1.5 text-sm text-gray-500 hover:text-gray-700">费用
@@ -2366,7 +2366,7 @@ function EnterprisePageContent() {
                                         <button
                                             onClick={() => {
                                                 setUserMenuOpen(false);
-                                                window.open('/zhiqi/console/organization', '_blank');
+                                                window.open('/console/organization', '_blank');
                                             }}
                                             className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 w-full text-left"
                                         >
@@ -2399,7 +2399,7 @@ function EnterprisePageContent() {
                                 <button
                                     key={item.name}
                                     onClick={() => {
-                                        window.open('/zhiqi/admin', '_blank');
+                                        window.open('/admin', '_blank');
                                     }}
                                     className={`flex items-center px-3 py-2.5 rounded-md mb-1 transition-colors w-full ${activeMenu === item.name ? "bg-gray-100 text-gray-900 font-medium" : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"}`}>
                                     <item.icon className={`w-5 h-5 ${sidebarCollapsed ? "mx-auto" : "mr-3"}`} />
@@ -4861,7 +4861,7 @@ function EnterprisePageContent() {
                                 <button
                                     onClick={() => {
                                         setQuotaInsufficientDialogOpen(false);
-                                        window.open('/zhiqi/admin?tab=members', '_blank');
+                                        window.open('/admin?tab=members', '_blank');
                                     }}
                                     className="px-4 py-2 text-sm text-white bg-blue-500 rounded-lg hover:bg-blue-600 transition-colors"
                                 >

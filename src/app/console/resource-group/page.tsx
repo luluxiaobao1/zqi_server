@@ -219,7 +219,7 @@ export default function ResourceGroupPage() {
                     </div>
                 </div>
                 <div className="flex items-center">
-                    <Link href="/zhiqi/console/cost" className="px-3 py-1.5 text-sm text-gray-600 hover:text-gray-800">费用</Link>
+                    <Link href="/console/cost" className="px-3 py-1.5 text-sm text-gray-600 hover:text-gray-800">费用</Link>
                     <Link href="#" className="px-3 py-1.5 text-sm text-gray-600 hover:text-gray-800">工单</Link>
                     <button className="relative px-3 py-1.5 text-gray-600 hover:text-gray-800">
                         <Bell className="w-4 h-4" />

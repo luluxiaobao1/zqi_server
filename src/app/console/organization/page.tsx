@@ -804,7 +804,7 @@ export default function OrganizationPage() {
                 <div className="flex items-center">
                     {/* 功能入口 */}
                     <a
-                        href="/zhiqi/console/cost"
+                        href="/console/cost"
                         target="_blank"
                         rel="noopener noreferrer"
                         className="px-3 py-1.5 text-sm text-gray-500 hover:text-gray-700">费用
@@ -849,7 +849,7 @@ export default function OrganizationPage() {
                                     <button
                                         onClick={() => {
                                             setUserMenuOpen(false);
-                                            window.open('/zhiqi/console/organization', '_blank');
+                                            window.open('/console/organization', '_blank');
                                         }}
                                         className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 w-full text-left"
                                     >
