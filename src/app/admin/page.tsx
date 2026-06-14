@@ -1353,7 +1353,7 @@ function EnterpriseAdminContent() {
                 className="fixed top-0 left-0 right-0 h-[50px] bg-white z-[1000] flex items-center justify-between px-4 border-b border-gray-100">
                 <div className="flex items-center">
                     {/* Logo */}
-                    <Link href="/zhiqi/console" className="flex items-center mr-4">
+                    <Link href="/console" className="flex items-center mr-4">
                         <div className="flex items-center">
                             {/* 双环图形Logo */}
                             <svg width="28" height="28" viewBox="0 0 28 28" fill="none" className="mr-1.5">

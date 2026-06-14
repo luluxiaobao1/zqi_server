@@ -1241,12 +1241,61 @@ function EnterprisePageContent() {
     // 订单列表
     const [orderList, setOrderList] = useState<{id: number; packageName: string; quantity: number; amount: number; status: string; createdAt: string}[]>([]);
 
-    // 套餐数据
-    const resourcePackages = [
-        { id: 1, name: '初级套餐', price: '¥40.00', priceNum: 40, originalPrice: '¥80.00', originalPriceNum: 80, calls: '约18,000次/月', tokens: '约1,200次/5小时', validity: '1个月', features: ['支持GLM、Deepseek、Kimi、Qwen等AI模型', '适配Claude Code、Cursor、OpenClaw等编码工具', '基础技术支持', '少量调用额度'], hot: false },
-        { id: 2, name: '中级套餐', price: '¥100.00', priceNum: 100, originalPrice: '¥200.00', originalPriceNum: 200, calls: '约60,000次/月', tokens: '约4,000次/5小时', validity: '1个月', features: ['支持GLM、Deepseek、Kimi、Qwen等AI模型', '适配Claude Code、Cursor、OpenClaw等编码工具', '优先技术支持', '中等调用额度'], hot: true },
-        { id: 3, name: '高级套餐', price: '¥200.00', priceNum: 200, originalPrice: '¥400.00', originalPriceNum: 400, calls: '约150,000次/月', tokens: '约10,000次/5小时', validity: '1个月', features: ['支持GLM、Deepseek、Kimi、Qwen等AI模型', '适配Claude Code、Cursor、OpenClaw等编码工具', '优先技术支持', '更高调用额度'], hot: false },
+    // 套餐数据 - 从API获取已上架套餐
+    const [apiPackages, setApiPackages] = useState<any[]>([]);
+    const [packagesLoading, setPackagesLoading] = useState(false);
+
+    // 从API获取已上架套餐
+    useEffect(() => {
+        const fetchPackages = async () => {
+            setPackagesLoading(true);
+            try {
+                const res = await fetch('/api/packages?status=active');
+                const data = await res.json();
+                if (data.success) {
+                    setApiPackages(data.data || []);
+                }
+            } catch (err) {
+                console.error('获取套餐数据失败:', err);
+            } finally {
+                setPackagesLoading(false);
+            }
+        };
+        fetchPackages();
+    }, []);
+
+    // 将API套餐数据转换为前端展示格式
+    const apiResourcePackages = apiPackages.map((pkg: any) => ({
+        id: pkg.id,
+        name: pkg.name,
+        price: `¥${pkg.price.toFixed(2)}`,
+        priceNum: pkg.price,
+        originalPrice: `¥${(pkg.price * 2).toFixed(2)}`,
+        originalPriceNum: pkg.price * 2,
+        calls: pkg.monthLimit ? `约${(pkg.monthLimit * 3).toLocaleString()}次/月` : '不限',
+        tokens: pkg.hourLimit5 ? `约${(pkg.hourLimit5 * 67).toLocaleString()}次/5小时` : '不限',
+        validity: pkg.type === 'monthly' ? '1个月' : '加油包',
+        features: pkg.features || [],
+        hot: pkg.price >= 99 && pkg.price < 300,
+        product: pkg.product,
+        type: pkg.type,
+        lobsterCount: pkg.lobsterCount,
+        memberCount: pkg.memberCount,
+    }));
+
+    // 默认套餐数据（API无数据时的兜底）
+    const defaultResourcePackages = [
+        { id: 1, name: '初级套餐', price: '¥40.00', priceNum: 40, originalPrice: '¥80.00', originalPriceNum: 80, calls: '约18,000次/月', tokens: '约1,200次/5小时', validity: '1个月', features: ['支持GLM、Deepseek、Kimi、Qwen等AI模型', '适配Claude Code、Cursor、OpenClaw等编码工具', '基础技术支持', '少量调用额度'], hot: false, product: 'ai-plan', type: 'monthly', lobsterCount: 10, memberCount: 1 },
+        { id: 2, name: '中级套餐', price: '¥100.00', priceNum: 100, originalPrice: '¥200.00', originalPriceNum: 200, calls: '约60,000次/月', tokens: '约4,000次/5小时', validity: '1个月', features: ['支持GLM、Deepseek、Kimi、Qwen等AI模型', '适配Claude Code、Cursor、OpenClaw等编码工具', '优先技术支持', '中等调用额度'], hot: true, product: 'ai-plan', type: 'monthly', lobsterCount: 30, memberCount: 1 },
+        { id: 3, name: '高级套餐', price: '¥200.00', priceNum: 200, originalPrice: '¥400.00', originalPriceNum: 400, calls: '约150,000次/月', tokens: '约10,000次/5小时', validity: '1个月', features: ['支持GLM、Deepseek、Kimi、Qwen等AI模型', '适配Claude Code、Cursor、OpenClaw等编码工具', '优先技术支持', '更高调用额度'], hot: false, product: 'ai-plan', type: 'monthly', lobsterCount: 50, memberCount: 5 },
     ];
+
+    // 合并：API有数据用API，否则用默认
+    const resourcePackages = apiResourcePackages.length > 0 ? apiResourcePackages : defaultResourcePackages;
+
+    // 按产品分类套餐
+    const aiPlanPackages = resourcePackages.filter((p: any) => p.product === 'ai-plan');
+    const lobsterPackages = resourcePackages.filter((p: any) => p.product === 'lobster');
     
     // 打开订单抽屉
     const openOrderDrawer = (pkg: typeof resourcePackages[0], source: 'AI计划' | '龙虾' = 'AI计划') => {
@@ -1584,136 +1633,47 @@ function EnterprisePageContent() {
                             </button>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            {/* 套餐卡片1 - 初级套餐 */}
-                            <div className="bg-white rounded-xl p-5 border border-blue-100 hover:shadow-md transition-shadow flex flex-col">
-                                <div className="text-center mb-3">
-                                    <h3 className="text-sm font-medium text-gray-900 mb-1">AI计划 初级套餐</h3>
-                                    <div className="flex items-baseline justify-center gap-0.5">
-                                        <span className="text-2xl font-bold text-orange-500">¥40</span>
-                                        <span className="text-xs text-gray-400">/月</span>
-                                    </div>
-                                    <p className="text-xs text-gray-400 mt-1">满足普通用户使用量</p>
-                                </div>
-                                {/* 限额 */}
-                                <div className="bg-gray-50 rounded-lg p-3 mb-3">
-                                    <div className="text-xs text-gray-400 mb-2">限额</div>
-                                    <div className="space-y-1.5 text-xs text-gray-600">
-                                        <div className="flex justify-between"><span>每5小时</span><span>约1,200次请求</span></div>
-                                        <div className="flex justify-between"><span>每周</span><span>约9,000次请求</span></div>
-                                        <div className="flex justify-between"><span>每订阅月</span><span>约18,000次请求</span></div>
-                                    </div>
-                                </div>
-                                {/* 权益 */}
-                                <div className="space-y-2 mb-4 flex-1">
-                                    {['支持GLM、Deepseek、Kimi、Qwen等AI模型', '适配Claude Code、Cursor、OpenClaw等编码工具', '基础技术支持', '少量调用额度'].map(f => (
-                                        <div key={f} className="flex items-center gap-2 text-xs text-gray-600">
-                                            <span className="w-4 h-4 rounded-full bg-green-500 flex items-center justify-center flex-shrink-0">
-                                                <Check className="w-2.5 h-2.5 text-white" />
-                                            </span>
-                                            {f}
+                            {packagesLoading ? (
+                                <div className="col-span-3 text-center py-8 text-gray-400">加载套餐中...</div>
+                            ) : (aiPlanPackages.length > 0 ? aiPlanPackages : resourcePackages).map((pkg: any, idx: number) => (
+                                <div key={pkg.id} className="bg-white rounded-xl p-5 border border-blue-100 hover:shadow-md transition-shadow flex flex-col relative">
+                                    {pkg.hot && <span className="absolute -top-2 right-4 text-xs text-white bg-orange-500 px-2.5 py-0.5 rounded-full">热门</span>}
+                                    <div className="text-center mb-3">
+                                        <h3 className="text-sm font-medium text-gray-900 mb-1">AI计划 {pkg.name}</h3>
+                                        <div className="flex items-baseline justify-center gap-0.5">
+                                            <span className="text-2xl font-bold text-orange-500">¥{pkg.priceNum}</span>
+                                            <span className="text-xs text-gray-400">/{pkg.type === 'addon' ? '包' : '月'}</span>
                                         </div>
-                                    ))}
-                                </div>
-                                <button 
-                                    onClick={() => openOrderDrawer(resourcePackages[0], 'AI计划')}
-                                    className="w-full py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors"
-                                >
-                                    立即购买
-                                </button>
-                            </div>
-                            {/* 套餐卡片2 - 中级套餐 */}
-                            <div className="bg-white rounded-xl p-5 border border-blue-100 hover:shadow-md transition-shadow flex flex-col relative">
-                                <span className="absolute -top-2 right-4 text-xs text-white bg-orange-500 px-2.5 py-0.5 rounded-full">热门</span>
-                                <div className="text-center mb-3">
-                                    <h3 className="text-sm font-medium text-gray-900 mb-1">AI计划 中级套餐</h3>
-                                    <div className="flex items-baseline justify-center gap-0.5">
-                                        <span className="text-2xl font-bold text-orange-500">¥100</span>
-                                        <span className="text-xs text-gray-400">/月</span>
+                                        <p className="text-xs text-gray-400 mt-1">{pkg.priceHint || `${pkg.validity}有效期`}</p>
                                     </div>
-                                    <p className="text-xs text-gray-400 mt-1">满足进阶用户使用量</p>
-                                </div>
-                                {/* 限额 */}
-                                <div className="bg-gray-50 rounded-lg p-3 mb-3">
-                                    <div className="text-xs text-gray-400 mb-2">限额</div>
-                                    <div className="space-y-1.5 text-xs text-gray-600">
-                                        <div className="flex justify-between"><span>每5小时</span><span>约4,000次请求</span></div>
-                                        <div className="flex justify-between"><span>每周</span><span>约30,000次请求</span></div>
-                                        <div className="flex justify-between"><span>每订阅月</span><span>约60,000次请求</span></div>
+                                    {/* 权益 */}
+                                    <div className="space-y-2 mb-4 flex-1">
+                                        {(pkg.features || []).map((f: string) => (
+                                            <div key={f} className="flex items-center gap-2 text-xs text-gray-600">
+                                                <span className="w-4 h-4 rounded-full bg-green-500 flex items-center justify-center flex-shrink-0">
+                                                    <Check className="w-2.5 h-2.5 text-white" />
+                                                </span>
+                                                {f}
+                                            </div>
+                                        ))}
                                     </div>
+                                    {((selectedEnterprise.role === 'owner' || selectedEnterprise.role === 'admin') && currentScenario === 'package-valid') || (selectedEnterprise.role === 'member' && memberScenario === 'package-valid') ? (
+                                        <button
+                                            disabled
+                                            className="w-full py-2 bg-gray-100 text-gray-500 text-sm rounded-lg cursor-not-allowed"
+                                        >
+                                            已购，使用中
+                                        </button>
+                                    ) : (
+                                        <button
+                                            onClick={() => openOrderDrawer(pkg, 'AI计划')}
+                                            className="w-full py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors"
+                                        >
+                                            立即购买
+                                        </button>
+                                    )}
                                 </div>
-                                {/* 权益 */}
-                                <div className="space-y-2 mb-4 flex-1">
-                                    {['支持GLM、Deepseek、Kimi、Qwen等AI模型', '适配Claude Code、Cursor、OpenClaw等编码工具', '优先技术支持', '中等调用额度'].map(f => (
-                                        <div key={f} className="flex items-center gap-2 text-xs text-gray-600">
-                                            <span className="w-4 h-4 rounded-full bg-green-500 flex items-center justify-center flex-shrink-0">
-                                                <Check className="w-2.5 h-2.5 text-white" />
-                                            </span>
-                                            {f}
-                                        </div>
-                                    ))}
-                                </div>
-                                {((selectedEnterprise.role === 'owner' || selectedEnterprise.role === 'admin') && currentScenario === 'package-valid') || (selectedEnterprise.role === 'member' && memberScenario === 'package-valid') ? (
-                                    <button 
-                                        disabled
-                                        className="w-full py-2 bg-gray-100 text-gray-500 text-sm rounded-lg cursor-not-allowed"
-                                    >
-                                        已购，使用中
-                                    </button>
-                                ) : (
-                                    <button 
-                                        onClick={() => openOrderDrawer(resourcePackages[1], 'AI计划')}
-                                        className="w-full py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors"
-                                    >
-                                        立即购买
-                                    </button>
-                                )}
-                            </div>
-                            {/* 套餐卡片3 - 高级套餐 */}
-                            <div className="bg-white rounded-xl p-5 border border-blue-100 hover:shadow-md transition-shadow flex flex-col">
-                                <div className="text-center mb-3">
-                                    <h3 className="text-sm font-medium text-gray-900 mb-1">AI计划 高级套餐</h3>
-                                    <div className="flex items-baseline justify-center gap-0.5">
-                                        <span className="text-2xl font-bold text-orange-500">¥200</span>
-                                        <span className="text-xs text-gray-400">/月</span>
-                                    </div>
-                                    <p className="text-xs text-gray-400 mt-1">满足专业用户使用量</p>
-                                </div>
-                                {/* 限额 */}
-                                <div className="bg-gray-50 rounded-lg p-3 mb-3">
-                                    <div className="text-xs text-gray-400 mb-2">限额</div>
-                                    <div className="space-y-1.5 text-xs text-gray-600">
-                                        <div className="flex justify-between"><span>每5小时</span><span>约10,000次请求</span></div>
-                                        <div className="flex justify-between"><span>每周</span><span>约75,000次请求</span></div>
-                                        <div className="flex justify-between"><span>每订阅月</span><span>约150,000次请求</span></div>
-                                    </div>
-                                </div>
-                                {/* 权益 */}
-                                <div className="space-y-2 mb-4 flex-1">
-                                    {['支持GLM、Deepseek、Kimi、Qwen等AI模型', '适配Claude Code、Cursor、OpenClaw等编码工具', '优先技术支持', '更高调用额度'].map(f => (
-                                        <div key={f} className="flex items-center gap-2 text-xs text-gray-600">
-                                            <span className="w-4 h-4 rounded-full bg-green-500 flex items-center justify-center flex-shrink-0">
-                                                <Check className="w-2.5 h-2.5 text-white" />
-                                            </span>
-                                            {f}
-                                        </div>
-                                    ))}
-                                </div>
-                                {((selectedEnterprise.role === 'owner' || selectedEnterprise.role === 'admin') && currentScenario === 'package-valid') || (selectedEnterprise.role === 'member' && memberScenario === 'package-valid') ? (
-                                    <button 
-                                        disabled
-                                        className="w-full py-2 bg-gray-100 text-gray-500 text-sm rounded-lg cursor-not-allowed"
-                                    >
-                                        已购，使用中
-                                    </button>
-                                ) : (
-                                    <button 
-                                        onClick={() => openOrderDrawer(resourcePackages[2], 'AI计划')}
-                                        className="w-full py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors"
-                                    >
-                                        立即购买
-                                    </button>
-                                )}
-                            </div>
+                            ))}
                         </div>
                     </div>
                 )}
@@ -1736,136 +1696,47 @@ function EnterprisePageContent() {
                             </button>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            {/* 龙虾套餐卡片1 - 新手体验包（免费，仍可领取） */}
-                            <div className="bg-white rounded-xl p-5 border border-green-100 hover:shadow-md transition-shadow flex flex-col">
-                                <div className="text-center mb-3">
-                                    <h3 className="text-sm font-medium text-gray-900 mb-1">龙虾 新手体验包</h3>
-                                    <div className="flex items-baseline justify-center gap-0.5">
-                                        <span className="text-2xl font-bold text-orange-500">¥0</span>
-                                        <span className="text-xs text-gray-400">/月</span>
-                                    </div>
-                                    <p className="text-xs text-gray-400 mt-1">满足新用户体验使用量</p>
-                                </div>
-                                {/* 限额 */}
-                                <div className="bg-gray-50 rounded-lg p-3 mb-3">
-                                    <div className="text-xs text-gray-400 mb-2">限额</div>
-                                    <div className="space-y-1.5 text-xs text-gray-600">
-                                        <div className="flex justify-between"><span>每5小时</span><span>约1,200次请求</span></div>
-                                        <div className="flex justify-between"><span>每周</span><span>约5,000次请求</span></div>
-                                        <div className="flex justify-between"><span>每订阅月</span><span>10万次调用</span></div>
-                                    </div>
-                                </div>
-                                {/* 权益 */}
-                                <div className="space-y-2 mb-4 flex-1">
-                                    {['大语言模型', '图像理解', '语音识别'].map(f => (
-                                        <div key={f} className="flex items-center gap-2 text-xs text-gray-600">
-                                            <span className="w-4 h-4 rounded-full bg-green-500 flex items-center justify-center flex-shrink-0">
-                                                <Check className="w-2.5 h-2.5 text-white" />
-                                            </span>
-                                            {f}
+                            {packagesLoading ? (
+                                <div className="col-span-3 text-center py-8 text-gray-400">加载套餐中...</div>
+                            ) : (lobsterPackages.length > 0 ? lobsterPackages : resourcePackages).map((pkg: any, idx: number) => (
+                                <div key={pkg.id} className="bg-white rounded-xl p-5 border border-green-100 hover:shadow-md transition-shadow flex flex-col relative">
+                                    {pkg.hot && <span className="absolute -top-2 right-4 text-xs text-white bg-orange-500 px-2.5 py-0.5 rounded-full">热门</span>}
+                                    <div className="text-center mb-3">
+                                        <h3 className="text-sm font-medium text-gray-900 mb-1">龙虾 {pkg.name}</h3>
+                                        <div className="flex items-baseline justify-center gap-0.5">
+                                            <span className="text-2xl font-bold text-orange-500">¥{pkg.priceNum}</span>
+                                            <span className="text-xs text-gray-400">/{pkg.type === 'addon' ? '包' : '月'}</span>
                                         </div>
-                                    ))}
-                                </div>
-                                <button 
-                                    onClick={() => openOrderDrawer(resourcePackages[0], '龙虾')}
-                                    className="w-full py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 transition-colors"
-                                >
-                                    立即领取
-                                </button>
-                            </div>
-                            {/* 龙虾套餐卡片2 - 基础开发包（已购） */}
-                            <div className="bg-white rounded-xl p-5 border border-green-100 hover:shadow-md transition-shadow flex flex-col relative">
-                                <span className="absolute -top-2 right-4 text-xs text-white bg-orange-500 px-2.5 py-0.5 rounded-full">热门</span>
-                                <div className="text-center mb-3">
-                                    <h3 className="text-sm font-medium text-gray-900 mb-1">龙虾 基础套餐</h3>
-                                    <div className="flex items-baseline justify-center gap-0.5">
-                                        <span className="text-2xl font-bold text-orange-500">¥40</span>
-                                        <span className="text-xs text-gray-400">/月</span>
+                                        <p className="text-xs text-gray-400 mt-1">{pkg.priceHint || `${pkg.validity}有效期`}</p>
                                     </div>
-                                    <p className="text-xs text-gray-400 mt-1">满足普通用户使用量</p>
-                                </div>
-                                {/* 限额 */}
-                                <div className="bg-gray-50 rounded-lg p-3 mb-3">
-                                    <div className="text-xs text-gray-400 mb-2">限额</div>
-                                    <div className="space-y-1.5 text-xs text-gray-600">
-                                        <div className="flex justify-between"><span>每5小时</span><span>约3,000次请求</span></div>
-                                        <div className="flex justify-between"><span>每周</span><span>约20,000次请求</span></div>
-                                        <div className="flex justify-between"><span>每订阅月</span><span>100万次调用</span></div>
+                                    {/* 权益 */}
+                                    <div className="space-y-2 mb-4 flex-1">
+                                        {(pkg.features || []).map((f: string) => (
+                                            <div key={f} className="flex items-center gap-2 text-xs text-gray-600">
+                                                <span className="w-4 h-4 rounded-full bg-green-500 flex items-center justify-center flex-shrink-0">
+                                                    <Check className="w-2.5 h-2.5 text-white" />
+                                                </span>
+                                                {f}
+                                            </div>
+                                        ))}
                                     </div>
+                                    {((selectedEnterprise.role === 'owner' || selectedEnterprise.role === 'admin') && currentScenario === 'package-valid') || (selectedEnterprise.role === 'member' && memberScenario === 'package-valid') ? (
+                                        <button
+                                            disabled
+                                            className="w-full py-2 bg-gray-100 text-gray-500 text-sm rounded-lg cursor-not-allowed"
+                                        >
+                                            已购，使用中
+                                        </button>
+                                    ) : (
+                                        <button
+                                            onClick={() => openOrderDrawer(pkg, '龙虾')}
+                                            className="w-full py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 transition-colors"
+                                        >
+                                            {pkg.priceNum === 0 ? '立即领取' : '立即购买'}
+                                        </button>
+                                    )}
                                 </div>
-                                {/* 权益 */}
-                                <div className="space-y-2 mb-4 flex-1">
-                                    {['全部模型', 'API无限调用', '技术支持'].map(f => (
-                                        <div key={f} className="flex items-center gap-2 text-xs text-gray-600">
-                                            <span className="w-4 h-4 rounded-full bg-green-500 flex items-center justify-center flex-shrink-0">
-                                                <Check className="w-2.5 h-2.5 text-white" />
-                                            </span>
-                                            {f}
-                                        </div>
-                                    ))}
-                                </div>
-                                {((selectedEnterprise.role === 'owner' || selectedEnterprise.role === 'admin') && currentScenario === 'package-valid') || (selectedEnterprise.role === 'member' && memberScenario === 'package-valid') ? (
-                                    <button 
-                                        disabled
-                                        className="w-full py-2 bg-gray-100 text-gray-500 text-sm rounded-lg cursor-not-allowed"
-                                    >
-                                        已购，使用中
-                                    </button>
-                                ) : (
-                                    <button 
-                                        onClick={() => openOrderDrawer(resourcePackages[1], '龙虾')}
-                                        className="w-full py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 transition-colors"
-                                    >
-                                        立即购买
-                                    </button>
-                                )}
-                            </div>
-                            {/* 龙虾套餐卡片3 - 企业级套餐（已购） */}
-                            <div className="bg-white rounded-xl p-5 border border-green-100 hover:shadow-md transition-shadow flex flex-col">
-                                <div className="text-center mb-3">
-                                    <h3 className="text-sm font-medium text-gray-900 mb-1">龙虾 企业套餐</h3>
-                                    <div className="flex items-baseline justify-center gap-0.5">
-                                        <span className="text-2xl font-bold text-orange-500">¥250</span>
-                                        <span className="text-xs text-gray-400">/月</span>
-                                    </div>
-                                    <p className="text-xs text-gray-400 mt-1">满足企业级使用量</p>
-                                </div>
-                                {/* 限额 */}
-                                <div className="bg-gray-50 rounded-lg p-3 mb-3">
-                                    <div className="text-xs text-gray-400 mb-2">限额</div>
-                                    <div className="space-y-1.5 text-xs text-gray-600">
-                                        <div className="flex justify-between"><span>每5小时</span><span>约10,000次请求</span></div>
-                                        <div className="flex justify-between"><span>每周</span><span>约100,000次请求</span></div>
-                                        <div className="flex justify-between"><span>每订阅月</span><span>无限次调用</span></div>
-                                    </div>
-                                </div>
-                                {/* 权益 */}
-                                <div className="space-y-2 mb-4 flex-1">
-                                    {['专属服务', 'SLA保障', '定制开发'].map(f => (
-                                        <div key={f} className="flex items-center gap-2 text-xs text-gray-600">
-                                            <span className="w-4 h-4 rounded-full bg-green-500 flex items-center justify-center flex-shrink-0">
-                                                <Check className="w-2.5 h-2.5 text-white" />
-                                            </span>
-                                            {f}
-                                        </div>
-                                    ))}
-                                </div>
-                                {((selectedEnterprise.role === 'owner' || selectedEnterprise.role === 'admin') && currentScenario === 'package-valid') || (selectedEnterprise.role === 'member' && memberScenario === 'package-valid') ? (
-                                    <button 
-                                        disabled
-                                        className="w-full py-2 bg-gray-100 text-gray-500 text-sm rounded-lg cursor-not-allowed"
-                                    >
-                                        已购，使用中
-                                    </button>
-                                ) : (
-                                    <button 
-                                        onClick={() => openOrderDrawer(resourcePackages[2], '龙虾')}
-                                        className="w-full py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 transition-colors"
-                                    >
-                                        立即购买
-                                    </button>
-                                )}
-                            </div>
+                            ))}
                         </div>
                     </div>
                 )}
@@ -2130,7 +2001,7 @@ function EnterprisePageContent() {
                 {/* 顶部导航栏 */}
                 <header className="fixed top-0 left-0 right-0 h-[50px] bg-white z-[1000] flex items-center justify-between px-4 border-b border-gray-100">
                     <div className="flex items-center">
-                        <Link href="/zhiqi/console" className="flex items-center mr-4">
+                        <Link href="/console" className="flex items-center mr-4">
                             <div className="flex items-center">
                                 <svg width="28" height="28" viewBox="0 0 28 28" fill="none" className="mr-1.5">
                                     <path d="M14 2C7.37 2 2 7.37 2 14C2 20.63 7.37 26 14 26C16.95 26 19.7 24.95 21.8 23.1L20.3 21.6C18.6 23.1 16.4 24 14 24C8.48 24 4 19.52 4 14C4 8.48 8.48 4 14 4C16.5 4 18.7 4.9 20.4 6.4L21.9 4.9C19.75 2.95 17 2 14 2Z" fill="#1a5cff" />
@@ -2406,7 +2277,7 @@ function EnterprisePageContent() {
                 className="fixed top-0 left-0 right-0 h-[50px] bg-white z-[1000] flex items-center justify-between px-4 border-b border-gray-100">
                 <div className="flex items-center">
                     {/* Logo */}
-                    <Link href="/zhiqi/console" className="flex items-center mr-4">
+                    <Link href="/console" className="flex items-center mr-4">
                         <div className="flex items-center">
                             {/* 双环图形Logo */}
                             <svg width="28" height="28" viewBox="0 0 28 28" fill="none" className="mr-1.5">

@@ -10,9 +10,6 @@ NEXT_TURBOPACK=0 npx next build
 # 禁止 GitHub Jekyll 解析，防止文件被处理
 touch out/.nojekyll
 
-# 【关键】给所有 HTML 文件注入 UTF-8 编码声明，根治中文乱码
-find out -name "*.html" -exec sed -i '' '1i<meta charset="UTF-8">' {} \;
-
 # 部署到 gh-pages 分支
 npx gh-pages -d out -b gh-pages --dotfiles
 

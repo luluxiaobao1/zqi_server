@@ -1,8 +1,11 @@
 import type { NextConfig } from 'next';
 
+const isProd = process.env.COZE_PROJECT_ENV === 'PROD';
+
 const nextConfig: NextConfig = {
-  output: 'export',
   trailingSlash: true,
+  basePath: isProd ? '/zhiqi' : undefined,
+  assetPrefix: isProd ? '/zhiqi/' : undefined,
   allowedDevOrigins: ['*.dev.coze.site'],
   images: {
     unoptimized: true,

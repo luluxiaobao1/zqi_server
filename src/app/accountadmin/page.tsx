@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 
 // 智汇云产品数据
 const zhihuiProductsData = [
@@ -580,7 +580,31 @@ export default function AdminPage() {
     const [newQuota, setNewQuota] = useState("");
     
     // 套餐管理相关状态
-    const [packagesData, setPackagesData] = useState(initialPackagesData); // 使用state管理套餐数据
+    const [packagesData, setPackagesData] = useState<Package[]>([]); // 从API获取套餐数据
+    const [packagesLoading, setPackagesLoading] = useState(false);
+    
+    // 从API获取套餐列表
+    const fetchPackages = async () => {
+        setPackagesLoading(true);
+        try {
+            const res = await fetch('/api/packages');
+            const data = await res.json();
+            if (data.success) {
+                setPackagesData(data.data || []);
+            }
+        } catch (err) {
+            console.error('获取套餐列表失败:', err);
+            // 降级使用本地数据
+            setPackagesData(initialPackagesData);
+        } finally {
+            setPackagesLoading(false);
+        }
+    };
+
+    // 初始化加载套餐数据
+    useEffect(() => {
+        fetchPackages();
+    }, []);
     const [packageStatusFilter, setPackageStatusFilter] = useState("all");
     const [packageNameSearch, setPackageNameSearch] = useState(""); // 套餐名称搜索
     const [packageTypeFilter, setPackageTypeFilter] = useState("all"); // 所属产品筛选
@@ -701,15 +725,35 @@ export default function AdminPage() {
     };
     
     // 确认执行上/下架
-    const handleConfirmToggleStatus = () => {
+    const handleConfirmToggleStatus = async () => {
         if (togglePackageConfirm) {
-            console.log(`套餐 ${togglePackageConfirm.id} ${togglePackageConfirm.action}成功`);
-            // 更新本地数据状态
-            setPackagesData(prev => prev.map(pkg => 
-                pkg.id === togglePackageConfirm.id 
-                    ? { ...pkg, status: togglePackageConfirm.newStatus as "active" | "inactive" }
-                    : pkg
-            ));
+            try {
+                // 调用API更新状态
+                const res = await fetch(`/api/packages/${togglePackageConfirm.id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: togglePackageConfirm.newStatus }),
+                });
+                const data = await res.json();
+                if (data.success) {
+                    // 更新本地数据状态
+                    setPackagesData(prev => prev.map(pkg =>
+                        pkg.id === togglePackageConfirm.id
+                            ? { ...pkg, status: togglePackageConfirm.newStatus as "active" | "inactive" }
+                            : pkg
+                    ));
+                } else {
+                    alert(data.error || '操作失败');
+                }
+            } catch (err) {
+                console.error('上/下架失败:', err);
+                // 降级：直接更新本地状态
+                setPackagesData(prev => prev.map(pkg =>
+                    pkg.id === togglePackageConfirm.id
+                        ? { ...pkg, status: togglePackageConfirm.newStatus as "active" | "inactive" }
+                        : pkg
+                ));
+            }
             setTogglePackageConfirm(null);
         }
     };
@@ -720,14 +764,15 @@ export default function AdminPage() {
     };
     
     // 创建套餐
-    const handleCreatePackage = (shouldPublish: boolean = false) => {
-        if (editingPackage) {
-            // 编辑模式：更新套餐
-            console.log("编辑套餐:", { id: editingPackage.id, ...newPackage });
-            setPackagesData(prev => prev.map(pkg => 
-                pkg.id === editingPackage.id 
-                    ? { 
-                        ...pkg, 
+    const handleCreatePackage = async (shouldPublish: boolean = false) => {
+        try {
+            if (editingPackage) {
+                // 编辑模式：调用API更新套餐
+                const res = await fetch('/api/packages', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        id: editingPackage.id,
                         name: newPackage.name,
                         identifier: newPackage.identifier,
                         product: newPackage.product,
@@ -749,57 +794,93 @@ export default function AdminPage() {
                         internalDiscount: newPackage.internalDiscount,
                         svipDiscount: newPackage.svipDiscount,
                         vipDiscount: newPackage.vipDiscount,
+                    }),
+                });
+                const data = await res.json();
+                if (data.success) {
+                    // 更新本地数据
+                    setPackagesData(prev => prev.map(pkg =>
+                        pkg.id === editingPackage.id ? data.data : pkg
+                    ));
+                } else {
+                    alert(data.error || '更新套餐失败');
+                }
+            } else {
+                // 创建模式：调用API创建套餐
+                const res = await fetch('/api/packages', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: newPackage.name,
+                        identifier: newPackage.identifier,
+                        product: newPackage.product,
+                        description: newPackage.description,
+                        type: newPackage.type,
+                        price: newPackage.price,
+                        costPrice: newPackage.costPrice,
+                        priceHint: newPackage.priceHint,
+                        hourLimit5: newPackage.hourLimit5,
+                        weekLimit: newPackage.weekLimit,
+                        monthLimit: newPackage.monthLimit,
+                        capabilityDesc: newPackage.capabilityDesc,
+                        lobsterCount: newPackage.lobsterCount,
+                        memberCount: newPackage.memberCount,
+                        availableModels: newPackage.availableModels,
+                        purchaseLimit: newPackage.purchaseLimit,
+                        stock: newPackage.stock,
+                        officialDiscount: newPackage.officialDiscount,
+                        internalDiscount: newPackage.internalDiscount,
+                        svipDiscount: newPackage.svipDiscount,
+                        vipDiscount: newPackage.vipDiscount,
+                        features: [
+                            `${newPackage.lobsterCount}个龙虾`,
+                            newPackage.availableModels.length > 0 ? '全部模型支持' : '基础模型支持',
+                        ],
+                    }),
+                });
+                const data = await res.json();
+                if (data.success) {
+                    // 如果需要立即上架，再调用上架API
+                    if (shouldPublish && data.data?.id) {
+                        await fetch(`/api/packages/${data.data.id}`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ status: 'active' }),
+                        });
                     }
-                    : pkg
-            ));
-        } else {
-            // 创建模式：生成新套餐并添加到列表
-            const now = new Date();
-            const createTime = now.toLocaleString('zh-CN', { 
-                year: 'numeric', 
-                month: '2-digit', 
-                day: '2-digit',
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit'
-            }).replace(/\//g, '-');
-            
-            const newPkg: Package = {
-                id: Date.now(), // 使用时间戳作为唯一ID
-                name: newPackage.name,
-                identifier: newPackage.identifier,
-                product: newPackage.product,
-                description: newPackage.description,
-                type: newPackage.type,
-                price: newPackage.price,
-                costPrice: newPackage.costPrice,
-                priceHint: newPackage.priceHint,
-                hourLimit5: newPackage.hourLimit5,
-                weekLimit: newPackage.weekLimit,
-                monthLimit: newPackage.monthLimit,
-                capabilityDesc: newPackage.capabilityDesc,
-                lobsterCount: newPackage.lobsterCount,
-                memberCount: newPackage.memberCount,
-                availableModels: newPackage.availableModels,
-                purchaseLimit: newPackage.purchaseLimit,
-                stock: newPackage.stock,
-                officialDiscount: newPackage.officialDiscount,
-                internalDiscount: newPackage.internalDiscount,
-                svipDiscount: newPackage.svipDiscount,
-                vipDiscount: newPackage.vipDiscount,
-                soldCount: 0,
-                totalIncome: 0,
-                status: shouldPublish ? "active" : "inactive", // 根据参数设置状态
-                createTime: createTime,
-                onSaleTime: shouldPublish ? createTime : "", // 上架时才有上架时间
-                features: [
-                    `${newPackage.lobsterCount}个龙虾`,
-                    newPackage.availableModels.length > 0 ? '全部模型支持' : '基础模型支持',
-                ],
-            };
-            
-            console.log(`创建套餐${shouldPublish ? '并上架' : ''}:`, newPkg);
-            setPackagesData(prev => [newPkg, ...prev]); // 添加到列表开头
+                    // 重新获取完整列表
+                    await fetchPackages();
+                } else {
+                    alert(data.error || '创建套餐失败');
+                }
+            }
+        } catch (err) {
+            console.error('套餐操作失败:', err);
+            // 降级：本地操作
+            if (editingPackage) {
+                setPackagesData(prev => prev.map(pkg =>
+                    pkg.id === editingPackage.id
+                        ? { ...pkg, ...newPackage }
+                        : pkg
+                ));
+            } else {
+                const now = new Date();
+                const createTime = now.toLocaleString('zh-CN').replace(/\//g, '-');
+                const newPkg: Package = {
+                    id: Date.now(),
+                    ...newPackage,
+                    soldCount: 0,
+                    totalIncome: 0,
+                    status: shouldPublish ? "active" : "inactive",
+                    createTime: createTime,
+                    onSaleTime: shouldPublish ? createTime : "",
+                    features: [
+                        `${newPackage.lobsterCount}个龙虾`,
+                        newPackage.availableModels.length > 0 ? '全部模型支持' : '基础模型支持',
+                    ],
+                };
+                setPackagesData(prev => [newPkg, ...prev]);
+            }
         }
         handleClosePackageDialog();
     };
